@@ -66,6 +66,27 @@ KELUHAN = [
 AWAL = r"((aku|saya|gue|gw) )?((lagi|sedang) )?"
 AKHIR = r"( (nih|banget|sekali|dong|kak|min))*"
 
+# Obrolan tambahan
+OBROLAN += [
+    (r"((nama (kamu|mu|anda)|namamu)( siapa)?|siapa (nama )?(kamu|mu|anda)|siapa namamu|(kamu|anda) siapa)( sih| ya)?",
+     "Aku SehatBot, chatbot informasi kesehatan. Ada yang ingin kamu tanyakan?"),
+    (r"(kamu |anda )?(bisa (apa|bantu apa)( aja| saja)?|fungsi(mu| kamu) apa)( sih| ya)?",
+     "Aku bisa memberi informasi kesehatan umum. " + MENU),
+    (r"(apa kabar|gimana kabar(mu| kamu)?)( kak| min| bot)?",
+     "Baik, terima kasih! Ada yang ingin kamu tanyakan seputar kesehatan?"),
+    (r"(bye|dadah|sampai jumpa|udah|sudah)( ya| kak| dulu)*",
+     "Sampai jumpa, jaga kesehatan ya!"),
+    (r"(wk)+w?|(ha){2,}h?|(he){2,}h?|test?|tes",
+     "Hehe, aku siap membantu. " + MENU),
+]
+
+# Kata penanda topik kesehatan
+SEHAT = (r"\b(sakit|nyeri|sehat|kesehatan|obat|dokter|demam|batuk|pilek|flu|pusing|mual|muntah|"
+         r"diare|luka|darah|tidur|begadang|makan|makanan|minum|minuman|gizi|nutrisi|diet|vitamin|"
+         r"olahraga|stres|cemas|sedih|kulit|mata|gigi|perut|kepala|badan|tubuh|napas|jantung|"
+         r"hidung|hamil|anak|bayi|air|cairan|dehidrasi|lelah|capek|lemas|gatal|alergi|kejang|"
+         r"mimisan|berat badan)(ku|mu|nya)?\b")
+
 def balas(pesan, cari, state):
     """cari(teks) -> [(skor, pertanyaan, jawaban), ...] urut dari skor tertinggi"""
     teks = re.sub(r"[^\w\s]", " ", pesan.lower())
@@ -118,7 +139,7 @@ def balas(pesan, cari, state):
     if skor >= YAKIN:
         state["gagal"] = 0
         return hasil[0][2]
-    if skor >= RAGU:
+    if skor >= RAGU and re.search(SEHAT, teks):
         state["saran"] = [h for h in hasil[:3] if h[0] >= RAGU]
         if len(state["saran"]) == 1:
             return (f"Apakah maksud kamu: \"{state['saran'][0][1]}\"\n\n"
