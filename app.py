@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 from sentence_transformers import SentenceTransformer
+from percakapan import balas
 
 st.title("Chatbot Informasi Kesehatan")
 st.caption("Hanya untuk informasi umum, bukan pengganti konsultasi dokter.")
@@ -14,19 +15,22 @@ def muat():
 
 df, model, emb = muat()
 
-def chatbot(pertanyaan, yakin=0.75, minimal=0.5):
-    q = model.encode([pertanyaan], normalize_embeddings=True)
+# Mengambil 3 intent termirip: (skor, pertanyaan, jawaban)
+def cari(teks):
+    q = model.encode([teks], normalize_embeddings=True)
     skor = emb @ q[0]
-    urut = skor.argsort()[::-1]
-    i = urut[0]
-    if skor[i] < minimal:
-        return "Maaf, saya belum memahami pertanyaan Anda."
-    if skor[i] < yakin:
-        saran = df.iloc[urut].drop_duplicates("intent").head(3)["pertanyaan"]
-        return "Mungkin maksud Anda:\n- " + "\n- ".join(saran)
-    return df["jawaban"].iloc[i]
+    hasil = df.assign(skor=skor).sort_values("skor", ascending=False)
+    hasil = hasil.drop_duplicates("intent").head(3)
+    return list(zip(hasil["skor"], hasil["pertanyaan"], hasil["jawaban"]))
+
+if "riwayat" not in st.session_state:
+    st.session_state.riwayat = []
+    st.session_state.state = {}
 
 tanya = st.chat_input("Tulis pertanyaan Anda")
 if tanya:
-    st.chat_message("user").write(tanya)
-    st.chat_message("assistant").markdown(chatbot(tanya))
+    jawab = balas(tanya, cari, st.session_state.state)
+    st.session_state.riwayat += [("user", tanya), ("assistant", jawab)]
+
+for peran, isi in st.session_state.riwayat:
+    st.chat_message(peran).markdown(isi)
